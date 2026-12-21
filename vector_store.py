@@ -1,42 +1,37 @@
-import os
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_chroma import Chroma
-from langchain_core.documents import Document
-
-# Initialize local embedding model for semantic search
-# Utilizing 'all-MiniLM-L6-v2' for optimal local CPU performance and latency
-embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+import uuid
+import chromadb
 
 DB_DIR = "./chroma_db"
 
-# Configure persistent Chroma vector store for RAG memory
-vector_store = Chroma(
-    collection_name="workout_history",
-    embedding_function=embeddings,
-    persist_directory=DB_DIR
-)
+# Initialize persistent ChromaDB client using its built-in ONNX embedding model
+# Runs all-MiniLM-L6-v2 via onnxruntime without requiring PyTorch or sentence-transformers
+client = chromadb.PersistentClient(path=DB_DIR)
+collection = client.get_or_create_collection(name="workout_history")
+
 
 def save_workout_to_db(user_query: str, workout_plan: str):
-    """
-    Embeds and persists a generated workout session to local vector storage.
-    This allows the agent to maintain historical context and track progressive overload.
-    """
-    doc = Document(
-        page_content=workout_plan,
-        metadata={"query": user_query}
+    """Embeds and persists a generated workout session to local vector storage."""
+    collection.add(
+        documents=[workout_plan],
+        metadatas=[{"query": user_query}],
+        ids=[str(uuid.uuid4())]
     )
-    vector_store.add_documents([doc])
     print(f"✅ Workout saved to memory: {user_query}")
 
+
 def get_past_workouts(user_query: str, k: int = 2) -> str:
-    """
-    Retrieves the top-k most semantically relevant past workouts
-    to inject as context for the agent's current generation cycle.
-    """
-    results = vector_store.similarity_search(user_query, k=k)
-    
-    if not results:
+    """Retrieves the top-k most semantically relevant past workouts for RAG context."""
+    count = collection.count()
+    if count == 0:
         return "No past workouts found."
-    
-    context = "\n\n".join([f"--- Past Workout ---\n{res.page_content}" for res in results])
-    return context
+
+    results = collection.query(
+        query_texts=[user_query],
+        n_results=min(k, count)
+    )
+    docs = results.get("documents", [[]])[0]
+
+    if not docs:
+        return "No past workouts found."
+
+    return "\n\n".join([f"--- Past Workout ---\n{doc}" for doc in docs])
