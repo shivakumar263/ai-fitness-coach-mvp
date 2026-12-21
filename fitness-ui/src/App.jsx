@@ -16,7 +16,7 @@ function App() {
     setAudioUrl(null)
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/generate-workout', {
+      const response = await fetch('https://ai-fitness-coach-mvp.onrender.com/generate-workout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt })
@@ -24,9 +24,9 @@ function App() {
       
       const data = await response.json()
       setWorkout(data.agent_response)
-      setAudioUrl(`http://127.0.0.1:8000${data.audio_url}?t=${Date.now()}`)
+      setAudioUrl(`https://ai-fitness-coach-mvp.onrender.com${data.audio_url}?t=${Date.now()}`)
     } catch (error) {
-      setWorkout("Error connecting to the AI coach. Is the FastAPI backend running?")
+      setWorkout("Error connecting to the AI coach. The server may still be waking up—please try again in a few seconds.")
     } finally {
       setLoading(false)
     }
