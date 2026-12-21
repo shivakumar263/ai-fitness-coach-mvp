@@ -1,5 +1,12 @@
 # ⚡️ AI Fitness Coach (LangGraph + React)
 
+## 🌐 Live Demo
+
+- **Frontend (Vercel):** https://ai-fitness-coach-mvp.vercel.app/
+- **Backend API Docs (Render):** https://ai-fitness-coach-mvp.onrender.com/docs
+
+> **Note:** The FastAPI backend runs on Render's free tier and spins down after 15 minutes of inactivity. The initial workout request may take ~50 seconds while the server wakes up.
+
 A full-stack, agentic AI application that generates customized workout routines and coaching audio using an advanced LLM pipeline. Built with a decoupled architecture to demonstrate production-level GenAI workflows.
 
 ## 🛠️ Tech Stack
